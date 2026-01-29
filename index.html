@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>生日快乐</title>
+    <style>
+        /* 全局样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #1a0033, #000000);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* 画布样式 */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        /* 蛋糕样式 */
+        .cake {
+            position: relative;
+            z-index: 2;
+            margin-bottom: 40px;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .cake img {
+            width: 250px;
+            height: auto;
+            max-width: 80%;
+        }
+        
+        /* 表白墙样式 */
+        .love-letter {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            max-width: 80%;
+            margin-bottom: 40px;
+        }
+        
+        .love-letter p {
+            font-size: 1.2rem;
+            color: #fff;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            text-shadow: 0 0 5px #ff69b4, 0 0 10px #ff69b4;
+        }
+        
+        .typewriter-text {
+            display: block;
+            border-right: none;
+            white-space: normal;
+            overflow: hidden;
+            margin: 0 auto 20px;
+        }
+        
+        /* 按钮样式 */
+        .music-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 3;
+            background: rgba(255, 105, 180, 0.3);
+            border: 2px solid #ff69b4;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .music-btn:hover {
+            background: rgba(255, 105, 180, 0.5);
+            transform: scale(1.1);
+            box-shadow: 0 0 20px #ff69b4;
+        }
+        
+        /* 动画效果 */
+        @keyframes float {
+            0% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+            100% {
+                transform: translateY(0px);
+            }
+        }
+        
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+        
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: #ff69b4; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 画布 -->
+    <canvas id="canvas"></canvas>
+    
+    <!-- 蛋糕 -->
+    <div class="cake">
+        <img src="D:\生日\static\蛋糕.jpg" alt="生日蛋糕">
+    </div>
+    
+    <!-- 表白墙 -->
+    <div class="love-letter">
+        <p class="typewriter-text">亲爱的李红燕，遇见你，是我今生最美的意外。</p>
+        <p class="typewriter-text">愿你的生日充满无限的快乐，愿你今天的回忆温馨，愿你所有的梦想甜美。</p>
+        <p class="typewriter-text">祝你生日快乐，我的宝宝！</p>
+    </div>
+    
+    <!-- 音乐按钮 -->
+    <div class="music-btn" id="musicBtn">🔊</div>
+    
+    <!-- 背景音乐 -->
+    <audio id="bgMusic" loop>
+        <source src="D:\生日\static\弹奏.mp3" type="audio/mpeg">
+    </audio>
+    
+    <script>
+        // 获取画布元素
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 设置画布大小
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        // 粒子类
+        class Particle {
+            constructor(x, y, isFirework = false) {
+                this.x = x;
+                this.y = y;
+                this.isFirework = isFirework;
+                
+                // 随机速度
+                if (isFirework) {
+                    this.vx = (Math.random() - 0.5) * 6;
+                    this.vy = (Math.random() - 0.5) * 6;
+                    this.life = 1;
+                    this.decay = 0.02;
+                    // 烟花粒子颜色
+                    const colors = ['#ff69b4', '#ffd700', '#ffffff', '#ff1493', '#ff6347'];
+                    this.color = colors[Math.floor(Math.random() * colors.length)];
+                } else {
+                    // 漂浮粒子
+                    this.vx = (Math.random() - 0.5) * 0.5;
+                    this.vy = (Math.random() - 0.5) * 0.5;
+                    this.life = 1;
+                    // 漂浮粒子颜色
+                    const colors = ['#ff69b4', '#ffd700', '#ffffff'];
+                    this.color = colors[Math.floor(Math.random() * colors.length)];
+                }
+                
+                this.size = Math.random() * 3 + 1;
+            }
+            
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                // 添加重力
+                if (this.isFirework) {
+                    this.vy += 0.1;
+                    this.life -= this.decay;
+                }
+                
+                // 边界检测
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        
+        // 粒子系统
+        class ParticleSystem {
+            constructor() {
+                this.particles = [];
+                this.fireworks = [];
+                
+                // 初始化漂浮粒子
+                this.initFloatingParticles();
+            }
+            
+            initFloatingParticles() {
+                // 创建300个漂浮粒子
+                for (let i = 0; i < 300; i++) {
+                    const x = Math.random() * canvas.width;
+                    const y = Math.random() * canvas.height;
+                    this.particles.push(new Particle(x, y));
+                }
+            }
+            
+            createFirework(x, y) {
+                // 创建50个烟花粒子
+                for (let i = 0; i < 50; i++) {
+                    this.fireworks.push(new Particle(x, y, true));
+                }
+            }
+            
+            update() {
+                // 更新漂浮粒子
+                this.particles.forEach(particle => {
+                    particle.update();
+                });
+                
+                // 更新烟花粒子
+                this.fireworks.forEach((firework, index) => {
+                    firework.update();
+                    if (firework.life <= 0) {
+                        this.fireworks.splice(index, 1);
+                    }
+                });
+            }
+            
+            draw() {
+                // 绘制漂浮粒子
+                this.particles.forEach(particle => {
+                    particle.draw();
+                });
+                
+                // 绘制烟花粒子
+                this.fireworks.forEach(firework => {
+                    firework.draw();
+                });
+            }
+        }
+        
+        // 初始化粒子系统
+        const particleSystem = new ParticleSystem();
+        
+        // 动画循环
+        function animate() {
+            // 清空画布
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 更新和绘制粒子
+            particleSystem.update();
+            particleSystem.draw();
+            
+            // 循环动画
+            requestAnimationFrame(animate);
+        }
+        
+        // 启动动画
+        animate();
+        
+        // 自动烟花效果
+        setInterval(() => {
+            const x = Math.random() * canvas.width;
+            const y = Math.random() * canvas.height * 0.7; // 限制在屏幕上半部分
+            particleSystem.createFirework(x, y);
+        }, 5000); // 每5秒自动生成一次烟花
+        
+        // 点击事件 - 创建烟花
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            particleSystem.createFirework(x, y);
+            
+            // 处理微信浏览器自动播放限制
+            playMusic();
+        });
+        
+        // 音乐控制
+        const bgMusic = document.getElementById('bgMusic');
+        const musicBtn = document.getElementById('musicBtn');
+        let isMusicPlaying = false;
+        
+        function playMusic() {
+            if (!isMusicPlaying) {
+                bgMusic.play().catch(err => {
+                    console.log('音乐播放失败:', err);
+                });
+                isMusicPlaying = true;
+                musicBtn.textContent = '🔇';
+            }
+        }
+        
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                musicBtn.textContent = '🔊';
+            } else {
+                bgMusic.play().catch(err => {
+                    console.log('音乐播放失败:', err);
+                });
+                musicBtn.textContent = '🔇';
+            }
+            isMusicPlaying = !isMusicPlaying;
+        }
+        
+        // 音乐按钮点击事件
+        musicBtn.addEventListener('click', toggleMusic);
+        
+        // 逐字打字机效果
+        function typeWriter(element, text, speed = 100, index = 0) {
+            if (index < text.length) {
+                element.textContent += text.charAt(index);
+                index++;
+                setTimeout(() => typeWriter(element, text, speed, index), speed);
+            }
+        }
+        
+        // 为每个typewriter-text元素应用打字机效果
+        window.addEventListener('load', () => {
+            const typewriterElements = document.querySelectorAll('.typewriter-text');
+            let delay = 0;
+            
+            typewriterElements.forEach((element, index) => {
+                const originalText = element.textContent;
+                element.textContent = ''; // 清空文本
+                
+                // 延迟启动，使文本一个接一个地出现
+                setTimeout(() => {
+                    typeWriter(element, originalText, 100);
+                }, delay);
+                
+                // 增加延迟时间，确保前一段文本完成后再开始下一段
+                delay += originalText.length * 100 + 1000;
+            });
+            
+            // 微信浏览器需要用户交互后才能播放音乐
+            // 这里只是初始化，实际播放需要用户点击
+        });
+    </script>
+</body>
+</html>
